@@ -2,7 +2,8 @@ name: Deploy frontend to GitHub Pages
 
 on:
   push:
-    branches: [main]
+    # the repo's default branch is master; main is allowed too
+    branches: [main, master]
   workflow_dispatch:
 
 permissions:
