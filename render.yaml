@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: moviewatchlist-api
+    runtime: node
+    plan: free
+    region: frankfurt # same region as the Neon database (eu-central-1)
+    branch: main
+    buildCommand: npm ci --include=dev
+    startCommand: npm start
+    healthCheckPath: /hello
+    autoDeploy: true
+    envVars:
+      # NODE_ENV=production also makes the error handler hide 5xx stack traces.
+      - key: NODE_ENV
+        value: production
+      # Set these in the Render dashboard (they are secrets, so no values here).
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      # Not secret, but the frontend origin is only known once it is deployed.
+      - key: CORS_ORIGIN
+        sync: false
+      - key: JWT_EXPIRES_IN
+        value: 7d
