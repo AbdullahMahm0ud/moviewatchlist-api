@@ -30,7 +30,35 @@ const allowedOrigins = (process.env.CORS_ORIGIN ??
   .map((origin) => origin.trim())
   .filter(Boolean);
 
-app.use(cors({ origin: allowedOrigins, credentials: true }));
+// Chrome's Private Network Access preflight runs before an HTTPS page (GitHub
+// Pages) may call http://localhost, so answer it while the API runs on this PC.
+app.use((req, res, next) => {
+  if (req.headers["access-control-request-private-network"] === "true") {
+    res.setHeader("Access-Control-Allow-Private-Network", "true");
+  }
+  next();
+});
+
+// GitHub Pages origins (https://<user>.github.io) are allowed so the hosted
+// frontend can call the API hosted on this PC; set CORS_ORIGIN to pin one.
+const isGithubPagesOrigin = (origin) =>
+  /^https:\/\/[a-z0-9-]+\.github\.io$/.test(origin);
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      const allowed =
+        !origin ||
+        allowedOrigins.includes(origin) ||
+        isGithubPagesOrigin(origin);
+
+      // no error: a rejected origin just gets no CORS header, so the browser
+      // blocks it instead of the API answering with a 500
+      callback(null, allowed);
+    },
+    credentials: true,
+  }),
+);
 
 // Body Parsing Middleware
 app.use(express.json());
